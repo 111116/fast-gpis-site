@@ -16,8 +16,10 @@
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   --gradient-primary: linear-gradient(135deg, #5188bf 0%, #165e9c 100%);
-  --gradient-accent:  linear-gradient(135deg, #3a82c3 0%, #165e9c 100%);
+  --gradient-accent:  linear-gradient(135deg, #7ec5ee 0%, #165e9c 100%);
   --gradient-subtle:  linear-gradient(135deg, #dde5ee 0%, #c1cfdf 100%);
+  --bibtex-tint: #eef4fa;
+  --bibtex-tint-border: #cfe0ef;
   --border-radius: 12px;
   --border-radius-lg: 16px;
   --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -366,8 +368,8 @@ body {
 
 /* BibTeX Styling */
 pre {
-  background: var(--background-accent) !important;
-  border: 1px solid var(--border-color) !important;
+  background: var(--bibtex-tint) !important;
+  border: 1px solid var(--bibtex-tint-border) !important;
   border-radius: var(--border-radius) !important;
   padding: 1.5rem !important;
   font-size: 0.9rem !important;
@@ -376,9 +378,9 @@ pre {
 }
 
 code {
-  background: var(--background-accent) !important;
+  background: var(--bibtex-tint) !important;
   color: var(--text-primary) !important;
-  font-family: 'SF Mono', 'Monaco', 'Cascadia Code', 'Roboto Mono', monospace !important;
+  font-family: 'JetBrains Mono', 'SF Mono', 'Cascadia Code', 'Roboto Mono', monospace !important;
 }
 
 /* BibTeX Section Improvements */
