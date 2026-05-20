@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Primary Meta Tags -->
+  <meta name="title" content="Adaptive Ray Marching for Rendering Gaussian Process Implicit Surfaces — Zhou, Seyb, Zhao">
+  <meta name="description" content="A 46× reduction in rendering MSE at equal time for Gaussian Process Implicit Surfaces, via online GP sampling and probabilistic adaptive ray marching. SIGGRAPH 2026.">
+  <meta name="keywords" content="Gaussian process implicit surfaces, ray marching, implicit surface rendering, online sampling, ray tracing, GPIS, SIGGRAPH 2026">
+  <meta name="author" content="Zhiqian Zhou, Dario Seyb, Shuang Zhao">
+  <meta name="robots" content="index, follow">
+  <meta name="language" content="English">
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="UC Irvine — Computer Graphics &amp; Visualization Lab">
+  <meta property="og:title" content="Adaptive Ray Marching for Rendering Gaussian Process Implicit Surfaces">
+  <meta property="og:description" content="46× lower rendering error at equal time for GPIS, via online GP sampling and probabilistic adaptive ray marching. SIGGRAPH 2026.">
+  <meta property="og:url" content="https://zhao.cs.uci.edu/fast-gpis/">
+  <meta property="og:image" content="static/images/comp-ours.png">
+  <meta property="og:image:alt" content="GPIS rendered bunny — ground truth vs. ours vs. baseline">
+  <meta property="article:published_time" content="2026-07-19T00:00:00.000Z">
+  <meta property="article:author" content="Zhiqian Zhou">
+  <meta property="article:section" content="Computer Graphics">
+  <meta property="article:tag" content="ray tracing">
+  <meta property="article:tag" content="implicit surfaces">
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Adaptive Ray Marching for Rendering Gaussian Process Implicit Surfaces">
+  <meta name="twitter:description" content="46× lower rendering error at equal time for Gaussian Process Implicit Surfaces. SIGGRAPH 2026.">
+  <meta name="twitter:image" content="static/images/comp-ours.png">
+
+  <!-- Academic / Research Specific -->
+  <meta name="citation_title" content="Adaptive Ray Marching for Rendering Gaussian Process Implicit Surfaces">
+  <meta name="citation_author" content="Zhou, Zhiqian">
+  <meta name="citation_author" content="Seyb, Dario">
+  <meta name="citation_author" content="Zhao, Shuang">
+  <meta name="citation_publication_date" content="2026">
+  <meta name="citation_conference_title" content="SIGGRAPH 2026 Conference Papers">
+  <meta name="citation_pdf_url" content="static/pdfs/fast-gpis.pdf">
+
+  <meta name="theme-color" content="#165e9c">
+
+  <!-- Preconnect -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://ajax.googleapis.com">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+
+  <title>Adaptive Ray Marching for Rendering Gaussian Process Implicit Surfaces</title>
+
+  <link rel="icon" href="data:,">
+
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+
+  <!-- KaTeX for math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}, {left: '\\(', right: '\\)', display: false}, {left: '\\[', right: '\\]', display: true}], throwOnError: false});"></script>
+
+  <link rel="preload" href="static/css/bulma-carousel.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" href="static/css/bulma-slider.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" href="static/css/fontawesome.all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="preload" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript>
+    <link rel="stylesheet" href="static/css/bulma-carousel.min.css">
+    <link rel="stylesheet" href="static/css/bulma-slider.min.css">
+    <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  </noscript>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+
+  <script defer src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script defer src="static/js/fontawesome.all.min.js"></script>
+  <script defer src="static/js/bulma-carousel.min.js"></script>
+  <script defer src="static/js/bulma-slider.min.js"></script>
+  <script defer src="static/js/index.js"></script>
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ScholarlyArticle",
+    "headline": "Adaptive Ray Marching for Rendering Gaussian Process Implicit Surfaces",
+    "description": "An efficient ray-marching method for Gaussian Process Implicit Surfaces, combining online GP sampling with probabilistic adaptive step-size bounds — reducing rendering MSE by up to 46× at equal time.",
+    "author": [
+      { "@type": "Person", "name": "Zhiqian Zhou", "affiliation": { "@type": "Organization", "name": "University of California, Irvine" } },
+      { "@type": "Person", "name": "Dario Seyb",   "affiliation": { "@type": "Organization", "name": "Valve" } },
+      { "@type": "Person", "name": "Shuang Zhao",  "affiliation": { "@type": "Organization", "name": "University of Illinois Urbana-Champaign" } }
+    ],
+    "datePublished": "2026-07-19",
+    "publisher": { "@type": "Organization", "name": "ACM SIGGRAPH" },
+    "image": "static/images/comp-ours.png",
+    "keywords": ["Gaussian process implicit surfaces", "ray marching", "implicit surface rendering", "online sampling"],
+    "isAccessibleForFree": true,
+    "license": "https://creativecommons.org/licenses/by/4.0/"
+  }
+  </script>
+
+  <style>
+    /* Light, restrained customizations on top of the template */
+    :root {
+      --accent: #165e9c;
+      --accent-hover: #144570;
+      --accent-tint: #e9eef4;
+      --panel-bg: #f6f6f6;
+      --panel-border: #e3e3e3;
+      --panel-border-soft: #ececec;
+    }
+
+    /* Theme-color the dark Bulma buttons */
+    .button.is-dark {
+      background-color: var(--accent) !important;
+      border-color: var(--accent) !important;
+      color: #fff !important;
+    }
+    .button.is-dark:hover,
+    .button.is-dark:focus {
+      background-color: var(--accent-hover) !important;
+      border-color: var(--accent-hover) !important;
+      color: #fff !important;
+    }
+    .button.is-dark.is-disabled {
+      background-color: var(--accent) !important;
+      border-color: var(--accent) !important;
+    }
+    .publication-title {
+      font-family: 'IM Fell English', 'IM Fell DW Pica', 'EB Garamond', Georgia, 'Times New Roman', serif !important;
+      font-weight: 400 !important;
+      letter-spacing: 0;
+      line-height: 1.15;
+      font-size: 3.6rem !important;
+    }
+    section .title.is-3 {
+      font-family: 'IM Fell English', 'IM Fell DW Pica', 'EB Garamond', Georgia, 'Times New Roman', serif !important;
+      font-weight: 400 !important;
+      letter-spacing: 0;
+      font-size: 2.2rem !important;
+      position: relative;
+      padding-bottom: 0.55rem;
+      margin-bottom: 1.4rem !important;
+    }
+    section .title.is-3.has-text-centered::after {
+      content: "";
+      display: block;
+      width: 56px;
+      height: 3px;
+      margin: 0.55rem auto 0;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+    @media (max-width: 768px) {
+      .publication-title { font-size: 2.4rem !important; }
+    }
+    .tagline {
+      max-width: 720px;
+      margin: 1.1rem auto 1.6rem;
+      color: #4a4a4a;
+      font-size: 1.05rem;
+      line-height: 1.55;
+    }
+    .publication-authors { font-size: 0.95rem !important; }
+    .publication-authors .author-name { color: #1a1a1a; text-decoration: none; }
+    .publication-authors a.author-name,
+    .publication-authors a.author-name:hover { text-decoration: none; }
+    .publication-authors.institutions { color: #6b7280; font-size: 0.85rem !important; }
+    .author-block { margin: 0 0.35em; }
+    .author-block sup { color: var(--accent); font-weight: 600; }
+    .button.is-disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .venue-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--accent-tint);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 1.25rem;
+    }
+    section.section { padding-top: 3rem; padding-bottom: 3rem; }
+    .teaser-figure { max-width: 100%; border-radius: 8px; }
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.85rem;
+    }
+    .comparison-item { margin: 0; }
+    .comparison-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+      background: #000;
+    }
+    .comparison-item figcaption {
+      margin-top: 0.55rem;
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #1a1a1a;
+      letter-spacing: 0.01em;
+    }
+    .comparison-item figcaption .muted {
+      font-weight: 400;
+      color: #6b7280;
+    }
+    @media (max-width: 640px) {
+      .comparison-grid { grid-template-columns: 1fr; }
+    }
+    .figure-caption {
+      margin-top: 1rem;
+      color: #4a4a4a;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+    .figure-caption strong { color: #1a1a1a; }
+
+    /* Ray-marching animation */
+    .march-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      margin-top: 2.5rem;
+    }
+    .march-panel {
+      margin: 0;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 1.1rem 1.1rem 1rem;
+    }
+    .march-panel h4 {
+      font-weight: 700;
+      font-size: 1.02rem;
+      margin: 0 0 0.45rem;
+      letter-spacing: -0.01em;
+      color: #1a1a1a;
+    }
+    .march-panel svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #fff;
+      border-radius: 6px;
+      border: 1px solid var(--panel-border-soft);
+    }
+    .march-panel figcaption {
+      margin-top: 0.55rem;
+      font-size: 0.88rem;
+      color: #4a4a4a;
+      line-height: 1.55;
+    }
+    .march-axis  { stroke: #c4c9d6; stroke-width: 1; }
+    .march-zero  { stroke: #b9c0d0; stroke-width: 1; stroke-dasharray: 3 3; }
+    .march-curve { fill: none; stroke: #1a1a1a; stroke-width: 1.8; }
+    .march-sample {
+      fill: var(--accent);
+      opacity: 0;
+      transition: opacity 0.22s ease-out;
+    }
+    .march-sample.on { opacity: 1; }
+    .march-zerox {
+      fill: #e2a23a;
+      stroke: #fff;
+      stroke-width: 1.3;
+      opacity: 0;
+      transition: opacity 0.3s ease-out;
+    }
+    .march-zerox.on { opacity: 1; }
+    .march-tick   { fill: #6b7280; font-size: 10px; }
+    .march-axlbl  { fill: #6b7280; font-size: 11px; font-style: italic; }
+    @media (max-width: 720px) {
+      .march-grid { grid-template-columns: 1fr; }
+    }
+
+    /* BibTeX box with floating Copy button */
+    .bibtex-box {
+      position: relative;
+      margin-top: 1.4rem;
+    }
+    .bibtex-box pre {
+      margin: 0;
+      padding-right: 6.5rem !important;
+    }
+    .bibtex-box .copy-bibtex-btn {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      z-index: 2;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+    }
+
+    /* Related work list */
+    .related-list {
+      list-style: none;
+      margin: 0.75rem 0 0;
+      padding: 0;
+    }
+    .related-list li {
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--panel-border);
+    }
+    .related-list li:last-child { border-bottom: none; }
+    .related-list a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .related-list a:hover { text-decoration: underline; }
+    .related-list .meta {
+      font-size: 0.88rem;
+      color: #6b7280;
+      margin-top: 0.2rem;
+      line-height: 1.5;
+    }
+
+    /* small helpers */
+    .has-text-justified p { line-height: 1.7; }
+    .small-note { color: #6b7280; font-size: 0.85rem; }
+    .corresponding { color: #6b7280; font-size: 0.95rem; }
+
+    /* Footer — match the rest of the page */
+    .footer {
+      padding: 2rem 1.5rem 2.5rem;
+      background: var(--panel-bg);
+      border-top: 1px solid var(--panel-border);
+    }
+    .footer, .footer .content, .footer p, .footer a {
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: #4a4a4a;
+    }
+    .footer .content p { margin-bottom: 0.6rem; }
+    .footer a { color: var(--accent); }
+    .footer strong { color: #1a1a1a; }
+  </style>
+</head>
+<body>
+
+  <!-- Scroll to Top Button -->
+  <button class="scroll-to-top" onclick="scrollToTop()" title="Scroll to top" aria-label="Scroll to top">
+    <i class="fas fa-chevron-up"></i>
+  </button>
+
+  <main id="main-content">
+
+  <!-- ─────────── HERO ─────────── -->
+  <section class="hero">
+    <div class="hero-body">
+      <div class="container is-max-desktop">
+        <div class="columns is-centered">
+          <div class="column has-text-centered">
+            <span class="venue-pill">SIGGRAPH 2026 · Conference Papers</span>
+            <h1 class="title is-1 publication-title">
+              Adaptive Ray Marching for Rendering<br/>Gaussian Process Implicit Surfaces
+            </h1>
+
+            <p class="tagline">
+              A 46× reduction in rendering MSE at equal time for Gaussian Process Implicit
+              Surfaces, via online GP sampling and probabilistic adaptive ray marching.
+            </p>
+
+            <div class="publication-authors">
+              <span class="author-block"><span class="author-name">Zhiqian Zhou</span><sup>1</sup>,</span>
+              <span class="author-block"><a class="author-name" href="https://darioseyb.com" target="_blank">Dario Seyb</a><sup>2</sup>,</span>
+              <span class="author-block"><a class="author-name" href="https://shuangz.com" target="_blank">Shuang Zhao</a><sup>3</sup></span>
+            </div>
+
+            <div class="publication-authors institutions" style="margin-top: 0.4rem;">
+              <span class="author-block"><sup>1</sup>University of California, Irvine&nbsp;&nbsp;</span>
+              <span class="author-block"><sup>2</sup>Valve&nbsp;&nbsp;</span>
+              <span class="author-block"><sup>3</sup>University of Illinois Urbana-Champaign</span>
+            </div>
+
+            <div class="column has-text-centered">
+              <div class="publication-links">
+
+                <span class="link-block">
+                  <a href="static/pdfs/fast-gpis.pdf" target="_blank"
+                     class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fas fa-file-pdf"></i></span>
+                    <span>Paper</span>
+                  </a>
+                </span>
+
+                <span class="link-block">
+                  <a href="static/pdfs/fast-gpis-compressed.pdf" target="_blank"
+                     class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fas fa-file-pdf"></i></span>
+                    <span>Paper (compressed)</span>
+                  </a>
+                </span>
+
+                <span class="link-block">
+                  <a href="static/pdfs/fast-gpis-supplemental.pdf" target="_blank"
+                     class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fas fa-file-pdf"></i></span>
+                    <span>Supplemental</span>
+                  </a>
+                </span>
+
+                <span class="link-block">
+                  <a class="external-link button is-normal is-rounded is-dark is-disabled" aria-disabled="true" tabindex="-1">
+                    <span class="icon"><i class="fab fa-github"></i></span>
+                    <span>Code (available soon)</span>
+                  </a>
+                </span>
+
+                <span class="link-block">
+                  <a href="#BibTeX"
+                     class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fas fa-quote-left"></i></span>
+                    <span>BibTeX</span>
+                  </a>
+                </span>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─────────── TEASER ─────────── -->
+  <section class="hero teaser">
+    <div class="container is-max-desktop">
+      <div class="hero-body">
+        <div class="comparison-grid">
+          <figure class="comparison-item">
+            <img src="static/images/comp-gt.png"
+                 alt="Ground truth rendering of a Gaussian-process bunny"
+                 class="comparison-img" loading="eager">
+            <figcaption>Ground&nbsp;Truth</figcaption>
+          </figure>
+          <figure class="comparison-item">
+            <img src="static/images/comp-ours.png"
+                 alt="Our method's rendering of the same bunny"
+                 class="comparison-img" loading="eager">
+            <figcaption>Ours <span class="muted">·&nbsp;MSE&nbsp;0.007</span></figcaption>
+          </figure>
+          <figure class="comparison-item">
+            <img src="static/images/comp-baseline.png"
+                 alt="Baseline (Seyb et al. 2024) rendering of the same bunny at equal time"
+                 class="comparison-img" loading="eager">
+            <figcaption>Seyb&nbsp;et&nbsp;al.&nbsp;[2024] <span class="muted">·&nbsp;MSE&nbsp;0.321</span></figcaption>
+          </figure>
+        </div>
+        <p class="figure-caption has-text-left">
+          <strong>Figure&nbsp;1.</strong>
+          GPIS is a probabilistic representation of 3D shapes, bridging the gap between
+          microfacets, participating media and measurement uncertainties. Despite its
+          usefulness, it has been historically challenging to render. Our method accelerates
+          computing the ensemble averaged light transport by orders of magnitude compared
+          to Seyb et al. [2024], by adaptively tracing the Gaussian process and drawing
+          values using an online sampler. The figure renders a bunny-shaped Gaussian field
+          with our method and Seyb et al. [2024] at equal time (7.5 minutes).
+        </p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─────────── ABSTRACT ─────────── -->
+  <section class="section hero is-light">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column is-full">
+          <h2 class="title is-3 has-text-centered">Abstract</h2>
+          <div class="content has-text-justified">
+            <p>
+              Gaussian Process Implicit Surfaces (GPIS) represent geometry as a distribution
+              over implicit functions. Modeling an object's appearance as the expected rendering
+              of a GPIS yields a unified framework that captures diverse light-transport effects
+              including microfacet-like reflections and volumetric scattering. Despite this
+              generality, computing GPIS-ray intersections requires sampling conditional
+              multivariate Gaussian distributions along each ray and remains prohibitively
+              expensive.
+            </p>
+            <p>
+              We introduce an <strong>online sampling algorithm</strong> that draws these
+              distributions incrementally, and an <strong>adaptive marching scheme</strong> that
+              takes large steps where the surface is provably absent — minimizing the probability
+              of missed intersections. Together, these ideas reduce rendering MSE by up to
+              <strong>46×</strong> at equal time compared to existing methods.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─────────── METHOD ─────────── -->
+  <section class="section">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column is-full">
+          <h2 class="title is-3 has-text-centered">Method</h2>
+          <div class="content has-text-justified">
+            <p>
+              We address the bottleneck of GPIS-ray intersection, by marching
+              along the ray with <strong>adaptive step sizes</strong>,
+              sampling the Gaussian process incrementally until a sign change in
+              $f$ brackets a zero crossing. An <strong>online sampler</strong>
+              produces each new value $f(t_i)$ on the fly.
+              The step size $t_{i+1} - t_i$ is then
+              determined automatically so that the probability of
+              skipping over a root stays below a small tolerance. At equal or higher
+              accuracy, the marcher uses far fewer GP samples than the baseline,
+              and reduces computation by about a cubic factor.
+            </p>
+          </div>
+
+          <!-- Ray-marching animations -->
+          <div class="march-grid" aria-label="Ray-marching comparison animations">
+            <figure class="march-panel">
+              <h4>Baseline — uniform grid</h4>
+              <svg viewBox="0 0 400 200" id="march-baseline" role="img"
+                   aria-label="A 1-D slice of an implicit function with a single zero crossing. The baseline places many equally-spaced samples along the ray.">
+                <line class="march-axis" x1="20" y1="14"  x2="20"  y2="184"/>
+                <line class="march-axis" x1="20" y1="184" x2="384" y2="184"/>
+                <line class="march-zero" x1="20" y1="90"  x2="380" y2="90"/>
+                <text class="march-axlbl" x="6"   y="34">f</text>
+                <text class="march-axlbl" x="372" y="178">t</text>
+                <text class="march-tick"  x="6"   y="93">0</text>
+                <path class="march-curve"/>
+                <g class="samples"></g>
+              </svg>
+              <figcaption>Evenly-spaced evaluation points (Seyb et&nbsp;al.&nbsp;2024).
+                Values of $f$ are drawn at once from a multivariate Gaussian.
+                This has a high computation cost due to the $\mathcal{O}(n^3)$ complexity from sampling.</figcaption>
+            </figure>
+
+            <figure class="march-panel">
+              <h4>Ours — adaptive marching</h4>
+              <svg viewBox="0 0 400 200" id="march-ours" role="img"
+                   aria-label="The same 1-D slice. Our method takes large steps where the surface is provably absent, then refines near the zero crossing.">
+                <line class="march-axis" x1="20" y1="14"  x2="20"  y2="184"/>
+                <line class="march-axis" x1="20" y1="184" x2="384" y2="184"/>
+                <line class="march-zero" x1="20" y1="90"  x2="380" y2="90"/>
+                <text class="march-axlbl" x="6"   y="34">f</text>
+                <text class="march-axlbl" x="372" y="178">t</text>
+                <text class="march-tick"  x="6"   y="93">0</text>
+                <path class="march-curve"/>
+                <g class="samples"></g>
+              </svg>
+              <figcaption>Adaptive marching: we take large yet conservative steps
+                along the function, automatically tightening the steps as approaching
+                a potential surface.</figcaption>
+            </figure>
+          </div>
+
+          <script>
+          (function () {
+            const cycleMs   = 6000;
+            const fadeStart = 5300;
+            const SVG_NS    = 'http://www.w3.org/2000/svg';
+
+            // f(t) = (1.7 − 2.5 t) + 0.35·sin(4π t) — single zero crossing near t ≈ 0.724
+            function f(t)  { return 1.7 - 2.5 * t + 0.35 * Math.sin(4 * Math.PI * t); }
+            function px(t) { return 20 + 360 * t; }
+            function py(t) { return 90 - 40 * f(t); }
+            function xy(t) { return [px(t), py(t)]; }
+
+            // Bisect for the exact zero on (a, b) where f(a) > 0 > f(b)
+            function bisect(a, b) {
+              for (let i = 0; i < 40; i++) {
+                const m = 0.5 * (a + b);
+                if (f(m) > 0) a = m; else b = m;
+              }
+              return 0.5 * (a + b);
+            }
+
+            function curveD() {
+              let d = 'M ' + px(0).toFixed(2) + ' ' + py(0).toFixed(2);
+              const N = 120;
+              for (let i = 1; i <= N; i++) {
+                const t = i / N;
+                d += ' L ' + px(t).toFixed(2) + ' ' + py(t).toFixed(2);
+              }
+              return d;
+            }
+
+            // ─────── Edit these lists to change sample positions / timing ───────
+            // Baseline — uniform samples; all appear together, then the star
+            const baseline = [
+              { t: 0.020, appear: 200 },
+              { t: 0.051, appear: 200 },
+              { t: 0.082, appear: 200 },
+              { t: 0.113, appear: 200 },
+              { t: 0.144, appear: 200 },
+              { t: 0.175, appear: 200 },
+              { t: 0.206, appear: 200 },
+              { t: 0.237, appear: 200 },
+              { t: 0.268, appear: 200 },
+              { t: 0.299, appear: 200 },
+              { t: 0.330, appear: 200 },
+              { t: 0.361, appear: 200 },
+              { t: 0.392, appear: 200 },
+              { t: 0.423, appear: 200 },
+              { t: 0.454, appear: 200 },
+              { t: 0.485, appear: 200 },
+              { t: 0.515, appear: 200 },
+              { t: 0.546, appear: 200 },
+              { t: 0.577, appear: 200 },
+              { t: 0.608, appear: 200 },
+              { t: 0.639, appear: 200 },
+              { t: 0.670, appear: 200 },
+              { t: 0.701, appear: 200 },
+              { t: 0.732, appear: 200 },
+              { t: 0.763, appear: 200 },
+              { t: 0.794, appear: 200 },
+              { t: 0.825, appear: 200 },
+              { t: 0.856, appear: 200 },
+              { t: 0.887, appear: 200 },
+              { t: 0.918, appear: 200 },
+              { t: 0.949, appear: 200 },
+              { t: 0.980, appear: 200 }
+            ];
+            const baselineZeroAt = 700;
+
+            // Ours — step shrinks where |f(t)| at the current sample is small
+            const ours = [
+              { t: 0.050, appear:   80 },
+              { t: 0.406, appear:  380 },
+              { t: 0.478, appear:  680 },
+              { t: 0.560, appear:  980 },
+              { t: 0.668, appear: 1280 },
+              { t: 0.710, appear: 1580 },
+              { t: 0.734, appear: 1880 }
+            ];
+            const oursZeroAt = 2230;
+            // ─────── End of editable region ───────
+
+            // Locate the zero crossing from the data (first +→− pair, then bisect)
+            function findZeroT(samples) {
+              for (let i = 0; i < samples.length - 1; i++) {
+                if (f(samples[i].t) > 0 && f(samples[i + 1].t) < 0) {
+                  return bisect(samples[i].t, samples[i + 1].t);
+                }
+              }
+              return 0.724;
+            }
+            const baselineZeroT = findZeroT(baseline);
+            const oursZeroT     = findZeroT(ours);
+
+            function makeStar(x, y) {
+              const star = document.createElementNS(SVG_NS, 'polygon');
+              const pts = [];
+              for (let i = 0; i < 10; i++) {
+                const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+                const r = i % 2 === 0 ? 8 : 3.4;
+                pts.push((x + r * Math.cos(ang)).toFixed(2) + ',' +
+                         (y + r * Math.sin(ang)).toFixed(2));
+              }
+              star.setAttribute('points', pts.join(' '));
+              star.setAttribute('class', 'march-zerox');
+              return star;
+            }
+
+            function populate(svg, samples, zeroT, zeroAt) {
+              svg.querySelector('.march-curve').setAttribute('d', curveD());
+              const g = svg.querySelector('.samples');
+              samples.forEach(s => {
+                const [x, y] = xy(s.t);
+                const c = document.createElementNS(SVG_NS, 'circle');
+                c.setAttribute('cx', x.toFixed(2));
+                c.setAttribute('cy', y.toFixed(2));
+                c.setAttribute('r', 4.0);
+                c.setAttribute('class', 'march-sample');
+                c.dataset.appear = s.appear;
+                g.appendChild(c);
+              });
+              const [zx, zy] = xy(zeroT);
+              const star = makeStar(zx, zy);
+              star.dataset.appear = zeroAt;
+              g.appendChild(star);
+            }
+
+            const svgB = document.getElementById('march-baseline');
+            const svgO = document.getElementById('march-ours');
+            populate(svgB, baseline, baselineZeroT, baselineZeroAt);
+            populate(svgO, ours,     oursZeroT,     oursZeroAt);
+
+            const reduceMotion = window.matchMedia &&
+              window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (reduceMotion) {
+              [svgB, svgO].forEach(s => {
+                s.querySelectorAll('.march-sample').forEach(c => c.classList.add('on'));
+                const z = s.querySelector('.march-zerox'); if (z) z.classList.add('on');
+              });
+              return;
+            }
+
+            function tick() {
+              const t = performance.now() % cycleMs;
+              const fading = t >= fadeStart;
+              [svgB, svgO].forEach(svg => {
+                svg.querySelectorAll('.march-sample').forEach(c => {
+                  const ap = +c.dataset.appear;
+                  c.classList.toggle('on', !fading && t >= ap);
+                });
+                const z = svg.querySelector('.march-zerox');
+                if (z) {
+                  const ap = +z.dataset.appear;
+                  z.classList.toggle('on', !fading && t >= ap);
+                }
+              });
+              requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+          })();
+          </script>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─────────── RELATED WORK ─────────── -->
+  <section class="section" id="related-work">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3 has-text-centered">Related Work</h2>
+      <ul class="related-list">
+        <li>
+          <a href="https://darioseyb.com/publication/seyb-2024-unified/" target="_blank">From microfacets to participating media: A unified theory of light transport with stochastic geometry</a>
+          <div class="meta">D. Seyb, E. d'Eon, B. Bitterli, W. Jarosz &mdash; ACM Transactions on Graphics (Proceedings of SIGGRAPH) 2024</div>
+        </li>
+        <li>
+          <a href="https://cs.dartmouth.edu/~wjarosz/publications/xu25practical.html" target="_blank">Practical Gaussian process implicit surfaces with sparse convolutions</a>
+          <div class="meta">K. Xu, B. Bitterli, E. d'Eon, W. Jarosz &mdash; ACM Transactions on Graphics (Proceedings of SIGGRAPH Asia) 2025</div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+
+  <!-- ─────────── BibTeX ─────────── -->
+  <section class="section" id="BibTeX">
+    <div class="container is-max-desktop content">
+      <h2 class="title is-3 has-text-centered">BibTeX</h2>
+      <div class="bibtex-box">
+        <button class="copy-bibtex-btn" onclick="copyBibTeX()" title="Copy BibTeX to clipboard">
+          <i class="fas fa-copy"></i>
+          <span class="copy-text">Copy</span>
+        </button>
+        <pre id="bibtex-code"><code>@inproceedings{zhou2026adaptive,
+  title     = {Adaptive Ray Marching for Rendering Gaussian Process Implicit Surfaces},
+  author    = {Zhou, Zhiqian and Seyb, Dario and Zhao, Shuang},
+  booktitle = {SIGGRAPH 2026 Conference Papers},
+  year      = {2026},
+  publisher = {ACM},
+  address   = {Los Angeles, CA, USA},
+  doi       = {10.1145/3799902.3811101}
+}</code></pre>
+      </div>
+    </div>
+  </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="container is-max-desktop">
+      <div class="content has-text-left">
+        <p>
+          <strong>Acknowledgments.</strong> We thank the anonymous reviewers for their
+          constructive suggestions. This work was partially supported by NSF grant 2553564.
+        </p>
+        <p>
+          This page was built using the
+          <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic Project Page Template</a>
+          which was adopted from the
+          <a href="https://nerfies.github.io" target="_blank">Nerfies</a> project page.
+          You are free to borrow the source code of this website, we just ask that you link
+          back to this page in the footer. <br>
+          This website is licensed under a
+          <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
